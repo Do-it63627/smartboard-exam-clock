@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>About — ExamClock Smartboard Exam Hall Timer</title>
+    <meta name="description" content="Learn about ExamClock, the free full-screen smartboard exam hall timer and digital clock built for classrooms, teachers, invigilators, and students.">
+    <meta name="robots" content="index, follow">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+                    }
+                }
+            }
+        };
+    </script>
+</head>
+<body class="min-h-screen flex flex-col bg-zinc-950 text-zinc-100 font-sans selection:bg-blue-500 selection:text-white">
+
+    <!-- Top Navigation -->
+    <header class="w-full border-b border-zinc-800/80 bg-zinc-950/90 backdrop-blur-md sticky top-0 z-20">
+        <div class="max-w-4xl mx-auto px-5 sm:px-8 py-4 flex items-center justify-between gap-4">
+            <a href="index.html" class="flex items-center gap-2.5 font-bold text-base tracking-tight hover:text-blue-400 transition-colors">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                <span>ExamClock</span>
+            </a>
+            <nav class="flex items-center gap-5 text-xs sm:text-sm font-medium text-zinc-400">
+                <a href="index.html" class="hover:text-zinc-100 transition-colors">Timer</a>
+                <a href="about.html" class="text-zinc-100 font-semibold">About</a>
+                <a href="privacy.html" class="hover:text-zinc-100 transition-colors">Privacy</a>
+                <a href="contact.html" class="hover:text-zinc-100 transition-colors">Contact</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-1 max-w-4xl mx-auto w-full px-5 sm:px-8 py-12 sm:py-16 space-y-10">
+        <div class="space-y-3">
+            <span class="text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-blue-400">About ExamClock</span>
+            <h1 class="text-3xl sm:text-4xl font-extrabold tracking-tight">Built for Clear, Stress-Free Examination Halls</h1>
+            <p class="text-zinc-400 text-base leading-relaxed">
+                ExamClock was created to solve a real classroom problem: standard analog wall clocks are hard to read from the back of an exam hall, and generic web countdowns often clutter projectors with distractions, fall asleep mid-paper, or drift when laptops throttle background tabs.
+            </p>
+        </div>
+
+        <section class="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div class="p-6 rounded-2xl bg-zinc-900/60 border border-zinc-800 space-y-2">
+                <h2 class="text-lg font-bold text-zinc-100">Designed for Invigilators &amp; Smartboards</h2>
+                <p class="text-sm text-zinc-400 leading-relaxed">
+                    Every element of ExamClock—from giant jitter-free tabular monospace digits to one-tap fullscreen projection and touchscreen Control Lock—is engineered for real classrooms, interactive whiteboards, and university lecture theaters.
+                </p>
+            </div>
+            <div class="p-6 rounded-2xl bg-zinc-900/60 border border-zinc-800 space-y-2">
+                <h2 class="text-lg font-bold text-zinc-100">Inclusive Extra Time Support</h2>
+                <p class="text-sm text-zinc-400 leading-relaxed">
+                    Many testing rooms host students with approved +25% or +50% compensatory extra time alongside standard candidates. ExamClock automatically calculates and displays extended end times cleanly without forcing staff to update chalkboards by hand.
+                </p>
+            </div>
+            <div class="p-6 rounded-2xl bg-zinc-900/60 border border-zinc-800 space-y-2">
+                <h2 class="text-lg font-bold text-zinc-100">Timestamp-Anchored Reliability</h2>
+                <p class="text-sm text-zinc-400 leading-relaxed">
+                    Rather than counting down frame-by-frame, ExamClock anchors every phase—Reading Time, Writing Time, Pre-Warning, and Stop—to absolute system timestamps and engages the Screen Wake Lock API so projectors stay awake and accurate from start to finish.
+                </p>
+            </div>
+            <div class="p-6 rounded-2xl bg-zinc-900/60 border border-zinc-800 space-y-2">
+                <h2 class="text-lg font-bold text-zinc-100">Free, Fast &amp; Zero Login</h2>
+                <p class="text-sm text-zinc-400 leading-relaxed">
+                    ExamClock runs entirely inside your web browser with zero registration, zero software downloads, and instant URL-based presets for standardized formats like CBSE, ICSE, SAT, AP, GCSE, and JEE/NEET examinations.
+                </p>
+            </div>
+        </section>
+
+        <div class="p-6 rounded-2xl bg-blue-950/30 border border-blue-500/30 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+            <div>
+                <h2 class="text-base font-bold text-zinc-100">Ready to set up your next exam session?</h2>
+                <p class="text-sm text-zinc-400 mt-0.5">Open the live smartboard display or try a built-in exam preset.</p>
+            </div>
+            <a href="index.html" class="px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 text-white text-sm font-bold transition-colors shrink-0">
+                Open ExamClock &rarr;
+            </a>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="w-full border-t border-zinc-800/80 py-6">
+        <div class="max-w-4xl mx-auto px-5 sm:px-8 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs text-zinc-500">
+            <span>&copy; 2026 ExamClock. All rights reserved.</span>
+            <div class="flex items-center gap-4">
+                <a href="index.html" class="hover:text-zinc-300 transition-colors">Home</a>
+                <a href="about.html" class="hover:text-zinc-300 transition-colors">About</a>
+                <a href="privacy.html" class="hover:text-zinc-300 transition-colors">Privacy Policy</a>
+                <a href="contact.html" class="hover:text-zinc-300 transition-colors">Contact</a>
+            </div>
+        </div>
+    </footer>
+</body>
+</html>
