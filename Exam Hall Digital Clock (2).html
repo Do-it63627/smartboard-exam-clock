@@ -1,0 +1,1982 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ExamClock — Smartboard Exam Hall Timer & Digital Clock</title>
+    <meta name="description" content="Free full-screen Smartboard Exam Hall Timer & Digital Clock for classrooms and invigilators. Features reading time, color-coded warnings, +25%/+50% extra time, Screen Wake Lock, and zero-drift accuracy.">
+    <meta name="robots" content="index, follow">
+
+    <!-- Open Graph / Social Sharing Metadata -->
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="ExamClock">
+    <meta property="og:title" content="ExamClock — Smartboard Exam Hall Timer & Digital Clock">
+    <meta property="og:description" content="Distraction-free exam hall countdown timer and digital clock built for classroom smartboards, projectors, CBSE/ICSE, SAT, and GCSE exams.">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="ExamClock — Smartboard Exam Hall Timer & Digital Clock">
+    <meta name="twitter:description" content="Full-screen classroom exam timer with reading time, +25%/+50% extra time, Screen Wake Lock, and audio bell alerts.">
+
+    <!-- Structured Data (JSON-LD) for Google Search -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "ExamClock — Smartboard Exam Hall Timer & Digital Clock",
+        "applicationCategory": "EducationalApplication",
+        "operatingSystem": "Any",
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD"
+        },
+        "description": "Full-screen smartboard exam hall digital clock and countdown timer with reading time phase, color-coded warnings, +25%/+50% extra time tracking, and Screen Wake Lock."
+    }
+    </script>
+
+    <!-- Google Fonts: Inter for crisp UI & JetBrains Mono for jitter-free tabular digits -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'ui-monospace', 'monospace'],
+                    }
+                }
+            }
+        };
+    </script>
+
+    <style>
+        /* Ensure dark native time-picker icons & fast mobile taps */
+        input[type="time"] {
+            color-scheme: dark;
+        }
+        button, a, summary {
+            touch-action: manipulation;
+        }
+    </style>
+</head>
+<!-- Optional HTML data-* preset attributes supported on <body> (e.g., data-duration="180" data-reading="15" data-warning="15" data-extra="0" data-title="CBSE Board Exam" data-autostart="true") -->
+<body id="appBody" class="min-h-screen w-full overflow-x-hidden bg-zinc-950 text-zinc-50 font-sans transition-colors duration-500 selection:bg-blue-500 selection:text-white">
+
+    <!-- ========================================================= -->
+    <!-- ABOVE THE FOLD: Full-Viewport Smartboard Clock Experience -->
+    <!-- ========================================================= -->
+    <div id="clockViewport" class="min-h-screen w-full flex flex-col justify-between relative">
+
+        <!-- ========================================================= -->
+        <!-- MINIMAL TOP BAR: Subtle, low-distraction header           -->
+        <!-- ========================================================= -->
+        <header id="topBar" class="w-full px-4 sm:px-6 lg:px-8 py-3 flex items-center justify-between gap-3 z-20 transition-all duration-300 opacity-85 hover:opacity-100">
+            <!-- Minimal Exam Title & Short Date -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span id="statusDot" class="w-2.5 h-2.5 rounded-full bg-emerald-400 animate-pulse shrink-0"></span>
+                <h1 id="headerExamTitle" class="text-sm sm:text-base font-semibold tracking-tight truncate max-w-[140px] sm:max-w-xs">
+                    ExamClock
+                </h1>
+                <span id="headerPaperCode" class="hidden px-2 py-0.5 text-[11px] font-mono font-semibold rounded-md bg-zinc-800/80 text-zinc-300 border border-zinc-700/70">
+                    CODE
+                </span>
+                <span class="hidden md:inline text-zinc-600">&bull;</span>
+                <span id="headerDate" class="hidden md:inline text-xs text-zinc-400 font-medium truncate">
+                    ...
+                </span>
+            </div>
+
+            <!-- Minimal 1-Word Status Pill -->
+            <div id="statusBadge" class="hidden sm:flex items-center gap-1.5 px-3 py-1 rounded-full bg-zinc-900/70 border border-zinc-800 text-[11px] font-bold tracking-[0.15em] uppercase text-zinc-300">
+                <span id="statusText">LIVE</span>
+            </div>
+
+            <!-- Compact Icon Controls -->
+            <div class="flex items-center gap-1.5">
+                <!-- Exam Setup -->
+                <button id="openSetupBtn" type="button" title="Exam Setup" class="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-xs font-semibold transition-all cursor-pointer">
+                    <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                    </svg>
+                    <span class="hidden sm:inline">Setup</span>
+                </button>
+
+                <!-- Noticeboard -->
+                <button id="toggleNoticeBtn" type="button" title="Notes" class="theme-icon-btn p-2 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 active:scale-95 text-zinc-300 border border-zinc-800 transition-all cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                    </svg>
+                </button>
+
+                <!-- Sound -->
+                <button id="soundToggleBtn" type="button" title="Sound" class="theme-icon-btn p-2 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 active:scale-95 text-zinc-300 border border-zinc-800 transition-all cursor-pointer">
+                    <svg id="soundOnIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                    </svg>
+                    <svg id="soundOffIcon" class="w-4 h-4 hidden text-red-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"></path>
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"></path>
+                    </svg>
+                </button>
+
+                <!-- Wake Lock -->
+                <button id="wakeLockBtn" type="button" title="Keep Screen Awake" class="theme-icon-btn p-2 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 active:scale-95 text-zinc-300 border border-zinc-800 transition-all cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M9.663 17h4.673M12 3v1m6.364 1.636l-.707.707M21 12h-1M4 12H3m3.343-5.657l-.707-.707m2.828 9.9a5 5 0 117.072 0l-.548.547A3.374 3.374 0 0014 18.469V19a2 2 0 11-4 0v-.531c0-.895-.356-1.754-.988-2.386l-.548-.547z"></path>
+                    </svg>
+                </button>
+
+                <!-- Lock Controls Safeguard (Visible when Exam Timer is Running) -->
+                <button id="lockControlsBtn" type="button" title="Lock Controls (Prevent Accidental Smartboard Taps)" class="hidden theme-icon-btn p-2 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 active:scale-95 text-zinc-300 border border-zinc-800 transition-all cursor-pointer">
+                    <svg id="lockOpenIcon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M8 11V7a4 4 0 118 0m-4 8v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2z"></path>
+                    </svg>
+                    <svg id="lockClosedIcon" class="w-4 h-4 hidden text-amber-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
+                    </svg>
+                </button>
+
+                <!-- Theme -->
+                <button id="themeBtn" type="button" title="Theme" class="theme-icon-btn p-2 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 active:scale-95 text-zinc-300 border border-zinc-800 transition-all cursor-pointer">
+                    <svg id="themeIconSun" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path>
+                    </svg>
+                    <svg id="themeIconMoon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"></path>
+                    </svg>
+                </button>
+
+                <!-- Fullscreen -->
+                <button id="fullscreenBtn" type="button" title="Fullscreen" class="theme-icon-btn p-2 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 active:scale-95 text-zinc-300 border border-zinc-800 transition-all cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path>
+                    </svg>
+                </button>
+            </div>
+        </header>
+
+        <!-- Hidden Ad Slot Container (Remains invisible until verified ad network code is integrated) -->
+        <div id="ad-slot-header" style="display:none;"></div>
+
+        <!-- ========================================================= -->
+        <!-- MAIN STAGE: Ultra-Clean Giant Clock + Minimal Controls    -->
+        <!-- ========================================================= -->
+        <main class="flex-1 w-full max-w-[1800px] mx-auto px-4 sm:px-6 lg:px-10 py-4 flex flex-col lg:flex-row items-center lg:items-stretch justify-center gap-6">
+
+            <!-- PRIMARY CLOCK AREA -->
+            <section id="clockSection" class="flex-1 flex flex-col items-center justify-center text-center gap-4 sm:gap-6 min-w-0 pb-10 lg:pb-12">
+
+                <!-- Minimal Phase Pill (Reading / Warning / Final) -->
+                <div id="phaseBanner" class="hidden px-4 py-1.5 rounded-full border font-bold text-xs sm:text-sm tracking-[0.2em] uppercase transition-all">
+                    <span id="phaseBannerText">READING</span>
+                </div>
+
+                <!-- Tiny Display Label + Swap Icon -->
+                <div class="flex items-center gap-2">
+                    <span id="primaryDisplayLabel" class="text-[11px] sm:text-xs font-bold uppercase tracking-[0.25em] text-zinc-500">
+                        TIME
+                    </span>
+                    <button id="swapPrimaryBtn" type="button" title="Swap Clock / Countdown" class="hidden items-center justify-center p-1 rounded-lg hover:bg-zinc-800/80 text-zinc-400 hover:text-zinc-200 transition-colors cursor-pointer">
+                        <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4"></path>
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- MASSIVE PRIMARY DIGITS -->
+                <div class="w-full flex items-baseline justify-center gap-2 sm:gap-4 select-none">
+                    <div id="primaryDigits" class="font-mono font-extrabold tracking-tight tabular-nums leading-none text-[clamp(3.75rem,16vw,15.5rem)] transition-colors duration-300">
+                        00:00:00
+                    </div>
+                    <span id="primaryMeridiem" class="font-mono font-bold text-[clamp(1.25rem,3.5vw,3.5rem)] text-zinc-500 uppercase hidden">
+                        PM
+                    </span>
+                </div>
+
+                <!-- MINIMAL EXAM TIMELINE STRIP (Start • End • Secondary) -->
+                <div id="examCardsContainer" class="hidden theme-card px-5 sm:px-8 py-3 sm:py-4 rounded-2xl bg-zinc-900/60 border border-zinc-800/80 flex flex-wrap items-center justify-center gap-6 sm:gap-10 mt-1">
+                    <div class="flex flex-col items-center">
+                        <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500">Start</span>
+                        <div id="displayStartTime" class="font-mono text-lg sm:text-2xl font-bold tabular-nums text-emerald-400">09:00</div>
+                        <span id="displayReadingMeta" class="text-[10px] font-mono text-amber-400/90 hidden"></span>
+                    </div>
+
+                    <div class="h-7 w-px bg-zinc-800 hidden sm:block"></div>
+
+                    <div class="flex flex-col items-center">
+                        <div class="flex items-center gap-1">
+                            <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500">End</span>
+                            <span id="midnightBadge" class="hidden px-1 py-0.5 text-[9px] font-bold rounded bg-indigo-500/20 text-indigo-300">+1D</span>
+                        </div>
+                        <div id="displayEndTime" class="font-mono text-lg sm:text-2xl font-bold tabular-nums text-rose-400">12:00</div>
+                    </div>
+
+                    <div class="h-7 w-px bg-zinc-800 hidden sm:block"></div>
+
+                    <div class="flex flex-col items-center">
+                        <span id="secondaryCardLabel" class="text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500">Now</span>
+                        <div id="secondaryDigits" class="font-mono text-lg sm:text-2xl font-bold tabular-nums">--:--:--</div>
+                    </div>
+                </div>
+
+                <!-- MINIMAL EXTRA TIME PILL (+25% / +50%) -->
+                <div id="extraTimeCard" class="hidden px-5 py-2.5 rounded-full bg-indigo-950/40 border border-indigo-500/35 flex items-center justify-center gap-4 text-sm sm:text-base">
+                    <span id="extraTimePercentBadge" class="px-2 py-0.5 rounded-full bg-indigo-500/25 text-indigo-200 font-mono font-bold text-xs">+25%</span>
+                    <span id="extraEndTimeDisplay" class="font-mono text-indigo-300 text-xs sm:text-sm">--:--</span>
+                    <span class="text-indigo-500/60">&bull;</span>
+                    <span id="extraTimeRemaining" class="font-mono font-extrabold tabular-nums text-indigo-100">--:--:--</span>
+                </div>
+
+                <!-- MINIMAL QUICK PRESET PILLS (Live Clock Mode Only) -->
+                <div id="quickStartBar" class="flex flex-wrap items-center justify-center gap-2 mt-2 opacity-90 hover:opacity-100 transition-opacity">
+                    <button type="button" data-quick-mins="60" class="quick-exam-btn theme-pill px-4 py-2 rounded-full bg-zinc-900/80 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-xs font-mono font-semibold text-zinc-300 hover:text-white transition-all cursor-pointer">1h</button>
+                    <button type="button" data-quick-mins="120" class="quick-exam-btn theme-pill px-4 py-2 rounded-full bg-zinc-900/80 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-xs font-mono font-semibold text-zinc-300 hover:text-white transition-all cursor-pointer">2h</button>
+                    <button type="button" data-quick-mins="180" class="quick-exam-btn theme-pill px-4 py-2 rounded-full bg-zinc-900/80 hover:bg-zinc-800 active:scale-95 border border-zinc-800 text-xs font-mono font-semibold text-zinc-300 hover:text-white transition-all cursor-pointer">3h</button>
+                    <button id="demoFlowBtn" type="button" class="px-4 py-2 rounded-full bg-amber-500/15 hover:bg-amber-500/25 active:scale-95 border border-amber-500/30 text-xs font-mono font-semibold text-amber-300 transition-all cursor-pointer">Demo</button>
+                </div>
+            </section>
+
+            <!-- MINIMAL COLLAPSIBLE NOTICEBOARD PANEL -->
+            <aside id="noticeboardPanel" class="hidden w-full lg:w-[320px] xl:w-[360px] shrink-0 rounded-3xl p-5 bg-zinc-900/80 border border-zinc-800 flex flex-col justify-between gap-4 shadow-xl transition-all">
+                <div class="space-y-4">
+                    <div class="flex items-center justify-between border-b border-zinc-800/80 pb-2.5">
+                        <span class="text-[11px] font-bold uppercase tracking-[0.2em] text-zinc-400">Notes</span>
+                        <div class="flex items-center gap-1">
+                            <button id="editNoticeQuickBtn" type="button" class="px-2 py-1 rounded-lg hover:bg-zinc-800 text-[11px] font-semibold text-blue-400 cursor-pointer">Edit</button>
+                            <button id="closeNoticeBtn" type="button" title="Close" class="p-1 rounded-lg hover:bg-zinc-800 text-zinc-400 cursor-pointer">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <div id="noticeSubject" class="text-lg sm:text-xl font-bold leading-snug">Examination</div>
+                        <div id="noticeCode" class="text-xs font-mono text-blue-400 mt-0.5"></div>
+                    </div>
+
+                    <ul id="noticeRulesList" class="space-y-2 text-sm text-zinc-300 leading-relaxed">
+                        <!-- Dynamically rendered rules -->
+                    </ul>
+                </div>
+            </aside>
+        </main>
+
+        <!-- ========================================================= -->
+        <!-- MINIMAL BOTTOM BAR: Slim Progress Line & Right Controls   -->
+        <!-- ========================================================= -->
+        <div id="bottomBar" class="w-full z-20 transition-colors duration-300">
+            <!-- Bottom-Right Subtle Controls -->
+            <div class="px-4 sm:px-6 lg:px-8 pb-3 flex items-center justify-end gap-2 text-[11px] font-mono text-zinc-500 opacity-85 hover:opacity-100 transition-opacity">
+                <button id="toggleFormatBtn" type="button" class="px-2.5 py-1.5 rounded-lg hover:bg-zinc-800/70 hover:text-zinc-200 transition-colors cursor-pointer">
+                    12H
+                </button>
+                <button id="testAlarmBtn" type="button" class="px-2.5 py-1.5 rounded-lg hover:bg-zinc-800/70 hover:text-zinc-200 transition-colors cursor-pointer">
+                    Bell
+                </button>
+                <button id="resetExamFooterBtn" type="button" class="hidden px-3 py-1.5 rounded-lg bg-rose-500/15 hover:bg-rose-500/25 text-rose-400 font-semibold transition-colors cursor-pointer">
+                    End
+                </button>
+            </div>
+
+            <!-- Edge-to-Edge Slim Exam Progress Bar -->
+            <div id="progressSection" class="hidden w-full h-1.5 bg-zinc-800/80 overflow-hidden">
+                <div id="progressBarFill" class="h-full bg-blue-500 transition-all duration-500" style="width: 0%"></div>
+            </div>
+        </div>
+
+    </div><!-- End #clockViewport -->
+
+    <!-- ========================================================= -->
+    <!-- BELOW THE FOLD: SEO Guide, Exam Presets & FAQ Section     -->
+    <!-- ========================================================= -->
+    <section id="seoContentSection" class="w-full border-t border-zinc-800/80 bg-zinc-950/60 transition-colors duration-500">
+        <div class="max-w-5xl mx-auto px-5 sm:px-8 py-14 sm:py-20 space-y-14">
+
+            <!-- Guide: How to Use ExamClock -->
+            <article class="space-y-4">
+                <span class="inline-block text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-blue-400">Invigilator Guide</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">How to Use ExamClock in the Exam Hall</h2>
+                <p class="seo-muted text-sm sm:text-base text-zinc-400 leading-relaxed">
+                    ExamClock is a distraction-free smartboard exam hall timer and digital clock designed so every student—even in the back row of an auditorium—can read remaining time at a glance. Open <strong>Setup</strong> in the top corner to enter the subject name, paper code, and exact start and end times. Once started, ExamClock locks onto your system clock timestamps so browser throttling or slow classroom hardware never causes the timer to drift.
+                </p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2">
+                    <div class="seo-card p-5 rounded-2xl bg-zinc-900/60 border border-zinc-800 space-y-2">
+                        <h3 class="text-base font-bold text-amber-400">1. Reading Time Phase</h3>
+                        <p class="seo-muted text-sm text-zinc-400 leading-relaxed">
+                            Enable a dedicated 5, 10, or 15-minute Reading Only window before writing begins. The screen displays a clear amber <strong>READING ONLY</strong> badge and sounds a gentle two-note chime the moment students are permitted to begin writing.
+                        </p>
+                    </div>
+                    <div class="seo-card p-5 rounded-2xl bg-zinc-900/60 border border-zinc-800 space-y-2">
+                        <h3 class="text-base font-bold text-orange-400">2. Color-Coded Warning States</h3>
+                        <p class="seo-muted text-sm text-zinc-400 leading-relaxed">
+                            Digits automatically transition from neutral high-contrast white to orange during the final warning window (such as 10 or 15 minutes remaining) and pulse red during the final two minutes, culminating in a full-screen red <strong>STOP — Pens Down</strong> alert.
+                        </p>
+                    </div>
+                    <div class="seo-card p-5 rounded-2xl bg-zinc-900/60 border border-zinc-800 space-y-2">
+                        <h3 class="text-base font-bold text-indigo-400">3. +25% &amp; +50% Compensatory Extra Time</h3>
+                        <p class="seo-muted text-sm text-zinc-400 leading-relaxed">
+                            Support access arrangements without manual whiteboard math. Selecting +25% or +50% extra time displays an adjusted finish time and live secondary countdown right below the standard exam timeline.
+                        </p>
+                    </div>
+                    <div class="seo-card p-5 rounded-2xl bg-zinc-900/60 border border-zinc-800 space-y-2">
+                        <h3 class="text-base font-bold text-rose-400">4. Overtime &amp; Control Lock</h3>
+                        <p class="seo-muted text-sm text-zinc-400 leading-relaxed">
+                            If you dismiss the STOP overlay while collecting answer booklets, ExamClock tracks exact elapsed overtime (<code>+HH:MM:SS</code>) so invigilators maintain accurate room logs. Tap the padlock icon anytime during an exam to prevent accidental touchscreen bumps.
+                        </p>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Standard Exam Timing Presets -->
+            <article class="space-y-4">
+                <span class="inline-block text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-emerald-400">One-Click Configurations</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Standard Exam Timing Presets</h2>
+                <p class="seo-muted text-sm sm:text-base text-zinc-400 leading-relaxed">
+                    Launch standardized exam board timings immediately or bookmark custom URLs for recurring school test sessions:
+                </p>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 pt-1">
+                    <a href="?duration=195&reading=15&warning=15&title=CBSE%20Board%20Exam" class="seo-card group p-5 rounded-2xl bg-zinc-900/60 border border-zinc-800 hover:border-blue-500/60 transition-all flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-mono font-bold text-blue-400 uppercase">CBSE / ICSE</div>
+                            <h3 class="text-base font-bold mt-1 group-hover:text-blue-400 transition-colors">Board Exam (3h + 15m)</h3>
+                            <p class="seo-muted text-xs text-zinc-400 mt-1.5 leading-relaxed">Includes the mandatory 15-minute question paper reading phase followed by 3 hours of writing time.</p>
+                        </div>
+                        <span class="text-xs font-semibold text-blue-400">Launch Preset &rarr;</span>
+                    </a>
+
+                    <a href="?duration=35&reading=0&warning=5&title=SAT%20Math%20Module" class="seo-card group p-5 rounded-2xl bg-zinc-900/60 border border-zinc-800 hover:border-emerald-500/60 transition-all flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-mono font-bold text-emerald-400 uppercase">SAT / AP</div>
+                            <h3 class="text-base font-bold mt-1 group-hover:text-emerald-400 transition-colors">Module Timer (35m)</h3>
+                            <p class="seo-muted text-xs text-zinc-400 mt-1.5 leading-relaxed">Zero-reading start calibrated for SAT Math modules (35 min) and AP Free-Response sections with a 5-min warning.</p>
+                        </div>
+                        <span class="text-xs font-semibold text-emerald-400">Launch Preset &rarr;</span>
+                    </a>
+
+                    <a href="?duration=105&reading=0&warning=10&extra=25&title=GCSE%20Examination" class="seo-card group p-5 rounded-2xl bg-zinc-900/60 border border-zinc-800 hover:border-indigo-500/60 transition-all flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-mono font-bold text-indigo-400 uppercase">GCSE / A-Level</div>
+                            <h3 class="text-base font-bold mt-1 group-hover:text-indigo-400 transition-colors">1h 45m + 25% Extra</h3>
+                            <p class="seo-muted text-xs text-zinc-400 mt-1.5 leading-relaxed">Standard UK examination timing paired with automatic JCQ-compliant +25% extra time finish display.</p>
+                        </div>
+                        <span class="text-xs font-semibold text-indigo-400">Launch Preset &rarr;</span>
+                    </a>
+
+                    <a href="?duration=180&reading=0&warning=15&title=JEE%20%2F%20NEET%20Mock%20Test" class="seo-card group p-5 rounded-2xl bg-zinc-900/60 border border-zinc-800 hover:border-amber-500/60 transition-all flex flex-col justify-between gap-3">
+                        <div>
+                            <div class="text-xs font-mono font-bold text-amber-400 uppercase">JEE / NEET</div>
+                            <h3 class="text-base font-bold mt-1 group-hover:text-amber-400 transition-colors">Entrance Test (3h)</h3>
+                            <p class="seo-muted text-xs text-zinc-400 mt-1.5 leading-relaxed">Full 180-minute competitive entrance exam countdown with a 15-minute final OMR bubble-check alert.</p>
+                        </div>
+                        <span class="text-xs font-semibold text-amber-400">Launch Preset &rarr;</span>
+                    </a>
+                </div>
+            </article>
+
+            <!-- Interactive 4-Question FAQ -->
+            <article class="space-y-4">
+                <span class="inline-block text-[11px] font-mono font-bold uppercase tracking-[0.2em] text-zinc-400">FAQ</span>
+                <h2 class="text-2xl sm:text-3xl font-extrabold tracking-tight">Frequently Asked Questions</h2>
+
+                <div class="space-y-3 pt-1">
+                    <details class="seo-card group rounded-2xl bg-zinc-900/60 border border-zinc-800 p-5" open>
+                        <summary class="flex items-center justify-between gap-4 font-semibold text-sm sm:text-base cursor-pointer list-none select-none">
+                            <span>How does ExamClock stop classroom projectors and laptops from sleeping?</span>
+                            <span class="text-zinc-500 group-open:rotate-45 transition-transform font-mono text-lg">+</span>
+                        </summary>
+                        <p class="seo-muted text-sm text-zinc-400 leading-relaxed mt-3">
+                            As soon as you start an exam timer, ExamClock automatically requests the browser's Screen Wake Lock API (<code>navigator.wakeLock</code>). If you briefly switch tabs or minimize the window, the wake lock is automatically re-acquired when you return so your smartboard stays awake for the entire paper.
+                        </p>
+                    </details>
+
+                    <details class="seo-card group rounded-2xl bg-zinc-900/60 border border-zinc-800 p-5">
+                        <summary class="flex items-center justify-between gap-4 font-semibold text-sm sm:text-base cursor-pointer list-none select-none">
+                            <span>How are +25% and +50% extra time accommodations calculated?</span>
+                            <span class="text-zinc-500 group-open:rotate-45 transition-transform font-mono text-lg">+</span>
+                        </summary>
+                        <p class="seo-muted text-sm text-zinc-400 leading-relaxed mt-3">
+                            ExamClock multiplies the total exam duration by your selected percentage (25% or 50%) and adds it directly to the standard finish timestamp. Both the standard finish time and the extended accommodation countdown remain visible simultaneously, even after the primary STOP alert sounds.
+                        </p>
+                    </details>
+
+                    <details class="seo-card group rounded-2xl bg-zinc-900/60 border border-zinc-800 p-5">
+                        <summary class="flex items-center justify-between gap-4 font-semibold text-sm sm:text-base cursor-pointer list-none select-none">
+                            <span>Does ExamClock work offline or on school Wi-Fi with projector displays?</span>
+                            <span class="text-zinc-500 group-open:rotate-45 transition-transform font-mono text-lg">+</span>
+                        </summary>
+                        <p class="seo-muted text-sm text-zinc-400 leading-relaxed mt-3">
+                            Yes. Once the page loads, all clock calculations, countdowns, and state backups run 100% locally in your browser without requiring continuous internet access. Click the Fullscreen icon to hide scrollbars and navigation for crisp 16:9 smartboard projection, and switch between Dark, Light, and Slate themes to match room lighting.
+                        </p>
+                    </details>
+
+                    <details class="seo-card group rounded-2xl bg-zinc-900/60 border border-zinc-800 p-5">
+                        <summary class="flex items-center justify-between gap-4 font-semibold text-sm sm:text-base cursor-pointer list-none select-none">
+                            <span>How do the audio chimes and STOP bell settings work?</span>
+                            <span class="text-zinc-500 group-open:rotate-45 transition-transform font-mono text-lg">+</span>
+                        </summary>
+                        <p class="seo-muted text-sm text-zinc-400 leading-relaxed mt-3">
+                            All warning chimes and the final STOP alarm are synthesized directly inside your browser using the Web Audio API—no external MP3 files can fail to load. Use the <strong>Bell</strong> test button in the bottom-right corner before students enter to check room speaker volume, or tap the speaker icon to run silently in quiet halls.
+                        </p>
+                    </details>
+                </div>
+            </article>
+
+        </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- SITE FOOTER: Legal Navigation & Quick Preset Links        -->
+    <!-- ========================================================= -->
+    <footer id="siteFooter" class="w-full border-t border-zinc-800/80 bg-zinc-950 transition-colors duration-500">
+        <div class="max-w-5xl mx-auto px-5 sm:px-8 py-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
+            <div class="space-y-1.5">
+                <div class="flex items-center gap-2 font-bold text-base tracking-tight">
+                    <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                    <span>ExamClock</span>
+                </div>
+                <p class="seo-muted text-xs text-zinc-500 max-w-xs leading-relaxed">
+                    Smartboard Exam Hall Timer &amp; Digital Clock built for schools, invigilators, and distraction-free testing rooms.
+                </p>
+            </div>
+
+            <div class="flex flex-wrap gap-x-10 gap-y-6 text-xs">
+                <div class="space-y-2">
+                    <div class="font-bold uppercase tracking-wider text-zinc-400 text-[11px]">Exam Presets</div>
+                    <ul class="space-y-1.5 seo-muted text-zinc-400">
+                        <li><a href="?duration=195&reading=15&warning=15&title=CBSE%20Board%20Exam" class="hover:text-blue-400 transition-colors">CBSE / ICSE (3h + 15m Read)</a></li>
+                        <li><a href="?duration=35&reading=0&warning=5&title=SAT%20Exam%20Module" class="hover:text-blue-400 transition-colors">SAT / AP Module (35m)</a></li>
+                        <li><a href="?duration=105&reading=0&warning=10&extra=25&title=GCSE%20Examination" class="hover:text-blue-400 transition-colors">GCSE (+25% Extra Time)</a></li>
+                        <li><a href="?duration=180&reading=0&warning=15&title=JEE%20NEET%20Exam" class="hover:text-blue-400 transition-colors">JEE / NEET (180m)</a></li>
+                    </ul>
+                </div>
+
+                <div class="space-y-2">
+                    <div class="font-bold uppercase tracking-wider text-zinc-400 text-[11px]">Information</div>
+                    <ul class="space-y-1.5 seo-muted text-zinc-400">
+                        <li><a href="about.html" class="hover:text-blue-400 transition-colors">About</a></li>
+                        <li><a href="privacy.html" class="hover:text-blue-400 transition-colors">Privacy Policy</a></li>
+                        <li><a href="contact.html" class="hover:text-blue-400 transition-colors">Contact</a></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+        <div class="max-w-5xl mx-auto px-5 sm:px-8 pb-6 pt-2 border-t border-zinc-900 text-[11px] seo-muted text-zinc-500 flex flex-col sm:flex-row items-center justify-between gap-2">
+            <span>&copy; <span id="footerYear">2026</span> ExamClock. All rights reserved.</span>
+            <span>Runs locally in your browser &bull; Zero account required</span>
+        </div>
+    </footer>
+
+    <!-- ========================================================= -->
+    <!-- EXAM SETUP MODAL (Clean & Compact)                        -->
+    <!-- ========================================================= -->
+    <div id="setupModalBackdrop" class="fixed inset-0 bg-black/70 backdrop-blur-sm z-40 hidden items-center justify-end transition-opacity">
+        <div id="setupModalPanel" class="w-full max-w-md h-full bg-zinc-900 text-zinc-100 border-l border-zinc-800 shadow-2xl flex flex-col overflow-hidden">
+            <div class="px-5 py-4 border-b border-zinc-800 flex items-center justify-between shrink-0">
+                <h2 class="text-base font-bold">Exam Setup</h2>
+                <button id="closeSetupBtn" type="button" class="p-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 transition-colors cursor-pointer">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+
+            <form id="examSetupForm" class="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+                <div class="grid grid-cols-3 gap-2.5">
+                    <div class="col-span-2">
+                        <label for="inputExamTitle" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Subject</label>
+                        <input id="inputExamTitle" type="text" placeholder="Math Paper 1" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-blue-500 focus:outline-none text-sm text-zinc-100">
+                    </div>
+                    <div>
+                        <label for="inputPaperCode" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Code</label>
+                        <input id="inputPaperCode" type="text" placeholder="M-101" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-blue-500 focus:outline-none text-sm font-mono text-zinc-100">
+                    </div>
+                </div>
+
+                <!-- Start & End Time (Auto-filled to Now + 1h on open; quick buttons set duration immediately) -->
+                <div class="p-3.5 rounded-2xl bg-zinc-950/70 border border-zinc-800 space-y-2.5">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <div>
+                            <label for="inputStartTime" class="block text-[11px] font-medium text-zinc-400 mb-1">Start</label>
+                            <input id="inputStartTime" type="time" required class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-blue-500 focus:outline-none font-mono text-sm text-zinc-100">
+                        </div>
+                        <div>
+                            <label for="inputEndTime" class="block text-[11px] font-medium text-zinc-400 mb-1">End</label>
+                            <input id="inputEndTime" type="time" required class="w-full px-3 py-2 rounded-xl bg-zinc-900 border border-zinc-700 focus:border-blue-500 focus:outline-none font-mono text-sm text-zinc-100">
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap gap-1.5">
+                        <button type="button" data-fill-duration="30" class="fill-duration-btn px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-mono text-zinc-300 cursor-pointer">+30m</button>
+                        <button type="button" data-fill-duration="60" class="fill-duration-btn px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-mono text-zinc-300 cursor-pointer">+1h</button>
+                        <button type="button" data-fill-duration="120" class="fill-duration-btn px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-mono text-zinc-300 cursor-pointer">+2h</button>
+                        <button type="button" data-fill-duration="180" class="fill-duration-btn px-2.5 py-1 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-mono text-zinc-300 cursor-pointer">+3h</button>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="inputReadingMins" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Reading</label>
+                        <select id="inputReadingMins" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-blue-500 focus:outline-none text-sm text-zinc-100">
+                            <option value="0">Off</option>
+                            <option value="5">5 min</option>
+                            <option value="10">10 min</option>
+                            <option value="15">15 min</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="inputWarningMins" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Warning</label>
+                        <select id="inputWarningMins" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-blue-500 focus:outline-none text-sm text-zinc-100">
+                            <option value="0">Off</option>
+                            <option value="5">5 min</option>
+                            <option value="10" selected>10 min</option>
+                            <option value="15">15 min</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                    <div>
+                        <label for="inputExtraTime" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Extra Time</label>
+                        <select id="inputExtraTime" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-blue-500 focus:outline-none text-sm text-zinc-100">
+                            <option value="0">Off</option>
+                            <option value="25">+25%</option>
+                            <option value="50">+50%</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="inputPrimaryFocus" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400 mb-1">Main View</label>
+                        <select id="inputPrimaryFocus" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-blue-500 focus:outline-none text-sm text-zinc-100">
+                            <option value="countdown">Countdown</option>
+                            <option value="clock">Clock</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-1">
+                        <label for="inputRules" class="block text-[11px] font-semibold uppercase tracking-wider text-zinc-400">Notes</label>
+                        <label class="flex items-center gap-1.5 text-xs text-zinc-300 cursor-pointer">
+                            <input id="inputShowNotice" type="checkbox" class="rounded border-zinc-600 bg-zinc-900 text-blue-600">
+                            <span>Show</span>
+                        </label>
+                    </div>
+                    <textarea id="inputRules" rows="3" class="w-full px-3 py-2 rounded-xl bg-zinc-950 border border-zinc-700 focus:border-blue-500 focus:outline-none text-sm text-zinc-100" placeholder="One note per line..."></textarea>
+                </div>
+
+                <button id="modalDemoBtn" type="button" class="w-full py-2.5 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/30 text-amber-300 font-semibold text-xs cursor-pointer transition-colors">
+                    Run 20s Demo
+                </button>
+            </form>
+
+            <div class="px-5 py-3.5 border-t border-zinc-800 bg-zinc-950/60 flex items-center justify-between gap-2.5 shrink-0">
+                <button id="resetToClockBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-300 text-xs font-semibold transition-colors cursor-pointer">
+                    Clock Only
+                </button>
+                <button id="saveAndStartBtn" type="submit" form="examSetupForm" class="flex-1 px-4 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 active:scale-95 text-white text-sm font-bold shadow-lg shadow-blue-600/20 transition-all cursor-pointer">
+                    Start
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- MINIMAL RED "STOP" ALARM OVERLAY                          -->
+    <!-- ========================================================= -->
+    <div id="stopOverlay" class="fixed inset-0 z-50 hidden flex-col items-center justify-center p-6 text-center bg-red-700 text-white transition-all">
+        <div class="max-w-4xl w-full flex flex-col items-center gap-5">
+            <h2 class="font-extrabold tracking-tight leading-none text-[clamp(5rem,22vw,16rem)] drop-shadow-lg animate-pulse">
+                STOP
+            </h2>
+            <p id="stopSubheading" class="text-xl sm:text-3xl font-bold uppercase tracking-[0.3em] text-red-100">
+                Pens Down
+            </p>
+            <div class="px-4 py-1.5 rounded-full bg-black/20 text-xs sm:text-sm font-mono text-red-100">
+                <span id="stopExamName">Exam</span> &bull; <span id="stopExactTime" class="font-bold">00:00</span>
+            </div>
+
+            <div id="stopExtraTimeNotice" class="hidden px-4 py-1.5 rounded-full bg-indigo-950/75 border border-indigo-300/40 text-indigo-100 text-xs sm:text-sm font-semibold">
+                <span id="stopExtraPercent">+25%</span> Extra Time Active
+            </div>
+
+            <div class="flex items-center justify-center gap-3 pt-4">
+                <button id="silenceAlarmBtn" type="button" class="px-6 py-3 rounded-2xl bg-white text-red-700 hover:bg-red-50 font-bold text-sm sm:text-base shadow-xl transition-all cursor-pointer active:scale-95">
+                    Mute
+                </button>
+                <button id="dismissStopBtn" type="button" class="px-6 py-3 rounded-2xl bg-red-900/70 hover:bg-red-900 border border-white/25 text-white font-bold text-sm sm:text-base transition-all cursor-pointer active:scale-95">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================================= -->
+    <!-- TOAST NOTIFICATION CONTAINER                              -->
+    <!-- ========================================================= -->
+    <div id="toastContainer" class="fixed bottom-14 left-1/2 -translate-x-1/2 z-50 pointer-events-none flex flex-col items-center gap-2 w-full max-w-xs px-4"></div>
+
+    <!-- ========================================================= -->
+    <!-- COMPLETE SELF-CONTAINED APPLICATION LOGIC                 -->
+    <!-- ========================================================= -->
+    <script>
+        (function () {
+            'use strict';
+
+            /* ---------------------------------------------------------
+             * 1. WEB AUDIO ENGINE (Zero external MP3 dependencies)
+             * Synthesizes clean exam chimes and urgent stop bells.
+             * --------------------------------------------------------- */
+            class ExamAudioEngine {
+                constructor() {
+                    this.ctx = null;
+                    this.alarmInterval = null;
+                    this.muted = false;
+                }
+
+                // Safely initialize or resume AudioContext on any user gesture
+                ensureContext() {
+                    try {
+                        if (!this.ctx) {
+                            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                            if (AudioCtx) {
+                                this.ctx = new AudioCtx();
+                            }
+                        }
+                        if (this.ctx && this.ctx.state === 'suspended') {
+                            this.ctx.resume().catch(function () {});
+                        }
+                    } catch (err) {
+                        // Ignore audio failures on restricted browsers
+                    }
+                }
+
+                // Synthesize a smooth tone
+                playTone(freq, startOffset, duration, type, volume) {
+                    if (this.muted) return;
+                    this.ensureContext();
+                    if (!this.ctx) return;
+
+                    try {
+                        const now = this.ctx.currentTime + (startOffset || 0);
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+
+                        osc.type = type || 'sine';
+                        osc.frequency.setValueAtTime(freq, now);
+
+                        gain.gain.setValueAtTime(0.001, now);
+                        gain.gain.exponentialRampToValueAtTime(volume || 0.25, now + 0.02);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+
+                        osc.start(now);
+                        osc.stop(now + duration + 0.05);
+                    } catch (err) {
+                        // Safe no-op if audio blocked
+                    }
+                }
+
+                // Gentle two-note chime for Writing Start or Pre-Warning
+                playChime() {
+                    this.playTone(587.33, 0, 0.45, 'sine', 0.25);     // D5
+                    this.playTone(880.00, 0.18, 0.7, 'sine', 0.28);   // A5
+                }
+
+                // Urgent three-tone pulse for STOP screen
+                playStopPulse() {
+                    this.playTone(880, 0, 0.22, 'triangle', 0.35);
+                    this.playTone(660, 0.26, 0.22, 'triangle', 0.35);
+                    this.playTone(880, 0.52, 0.35, 'triangle', 0.4);
+                }
+
+                // Repeating alarm loop until muted or dismissed
+                startStopAlarm() {
+                    this.stopAlarm();
+                    if (this.muted) return;
+                    this.playStopPulse();
+                    this.alarmInterval = setInterval(() => {
+                        if (!this.muted) {
+                            this.playStopPulse();
+                        }
+                    }, 1800);
+                }
+
+                stopAlarm() {
+                    if (this.alarmInterval) {
+                        clearInterval(this.alarmInterval);
+                        this.alarmInterval = null;
+                    }
+                }
+            }
+
+            const audio = new ExamAudioEngine();
+
+            /* ---------------------------------------------------------
+             * 2. APPLICATION STATE & SAFE PERSISTENCE
+             * --------------------------------------------------------- */
+            const STORAGE_KEY = 'examclock_hall_state_v3';
+
+            const defaultRules = [
+                'Phones & smartwatches off.',
+                'Black or blue ink only.',
+                'Stop immediately on red screen.'
+            ];
+
+            let state = {
+                mode: 'clock',            // 'clock' | 'exam'
+                theme: 'dark',            // 'dark' | 'light' | 'slate'
+                use24Hour: false,
+                muted: false,
+                showNoticeboard: false,
+                primaryFocus: 'countdown', // 'countdown' | 'clock'
+
+                examTitle: 'ExamClock',
+                paperCode: '',
+                rules: defaultRules.slice(),
+
+                startMs: null,
+                endMs: null,
+                readingDurationMs: 0,
+                warningThresholdMs: 10 * 60 * 1000,
+                extraPercent: 0,
+                extraEndMs: null,
+                spansMidnight: false,
+
+                firedWritingChime: false,
+                firedWarningChime: false,
+                firedStopAlarm: false,
+                stopOverlayDismissed: false,
+                controlsLocked: false,
+                isDemo: false
+            };
+
+            function saveState() {
+                try {
+                    if (window.localStorage) {
+                        window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+                    }
+                } catch (err) {
+                    // Ignore storage quota or private-mode blocks on mobile Chrome/Safari
+                }
+            }
+
+            function loadState() {
+                try {
+                    if (!window.localStorage) return;
+                    const raw = window.localStorage.getItem(STORAGE_KEY);
+                    if (!raw) return;
+                    const parsed = JSON.parse(raw);
+                    if (parsed && typeof parsed === 'object') {
+                        state = Object.assign({}, state, parsed);
+                        if (!Array.isArray(state.rules) || state.rules.length === 0) {
+                            state.rules = defaultRules.slice();
+                        }
+                        // Don't restore an expired demo session on page reload
+                        if (state.isDemo && state.endMs && Date.now() > state.endMs) {
+                            state.mode = 'clock';
+                            state.startMs = null;
+                            state.endMs = null;
+                            state.extraEndMs = null;
+                            state.isDemo = false;
+                            state.controlsLocked = false;
+                        }
+                        audio.muted = Boolean(state.muted);
+                    }
+                } catch (err) {
+                    // Fall back gracefully to default state if storage is unavailable or corrupted
+                }
+            }
+
+            /* ---------------------------------------------------------
+             * 3. DOM ELEMENT REFERENCES
+             * --------------------------------------------------------- */
+            const els = {
+                body: document.getElementById('appBody'),
+                topBar: document.getElementById('topBar'),
+                bottomBar: document.getElementById('bottomBar'),
+                seoContentSection: document.getElementById('seoContentSection'),
+                siteFooter: document.getElementById('siteFooter'),
+                footerYear: document.getElementById('footerYear'),
+
+                headerExamTitle: document.getElementById('headerExamTitle'),
+                headerPaperCode: document.getElementById('headerPaperCode'),
+                headerDate: document.getElementById('headerDate'),
+                statusDot: document.getElementById('statusDot'),
+                statusBadge: document.getElementById('statusBadge'),
+                statusText: document.getElementById('statusText'),
+
+                openSetupBtn: document.getElementById('openSetupBtn'),
+                toggleNoticeBtn: document.getElementById('toggleNoticeBtn'),
+                soundToggleBtn: document.getElementById('soundToggleBtn'),
+                soundOnIcon: document.getElementById('soundOnIcon'),
+                soundOffIcon: document.getElementById('soundOffIcon'),
+                wakeLockBtn: document.getElementById('wakeLockBtn'),
+                lockControlsBtn: document.getElementById('lockControlsBtn'),
+                lockOpenIcon: document.getElementById('lockOpenIcon'),
+                lockClosedIcon: document.getElementById('lockClosedIcon'),
+                themeBtn: document.getElementById('themeBtn'),
+                themeIconSun: document.getElementById('themeIconSun'),
+                themeIconMoon: document.getElementById('themeIconMoon'),
+                fullscreenBtn: document.getElementById('fullscreenBtn'),
+
+                phaseBanner: document.getElementById('phaseBanner'),
+                phaseBannerText: document.getElementById('phaseBannerText'),
+                primaryDisplayLabel: document.getElementById('primaryDisplayLabel'),
+                swapPrimaryBtn: document.getElementById('swapPrimaryBtn'),
+                primaryDigits: document.getElementById('primaryDigits'),
+                primaryMeridiem: document.getElementById('primaryMeridiem'),
+
+                examCardsContainer: document.getElementById('examCardsContainer'),
+                displayStartTime: document.getElementById('displayStartTime'),
+                displayReadingMeta: document.getElementById('displayReadingMeta'),
+                midnightBadge: document.getElementById('midnightBadge'),
+                displayEndTime: document.getElementById('displayEndTime'),
+                secondaryCardLabel: document.getElementById('secondaryCardLabel'),
+                secondaryDigits: document.getElementById('secondaryDigits'),
+
+                extraTimeCard: document.getElementById('extraTimeCard'),
+                extraTimePercentBadge: document.getElementById('extraTimePercentBadge'),
+                extraEndTimeDisplay: document.getElementById('extraEndTimeDisplay'),
+                extraTimeRemaining: document.getElementById('extraTimeRemaining'),
+
+                quickStartBar: document.getElementById('quickStartBar'),
+                demoFlowBtn: document.getElementById('demoFlowBtn'),
+
+                noticeboardPanel: document.getElementById('noticeboardPanel'),
+                editNoticeQuickBtn: document.getElementById('editNoticeQuickBtn'),
+                closeNoticeBtn: document.getElementById('closeNoticeBtn'),
+                noticeSubject: document.getElementById('noticeSubject'),
+                noticeCode: document.getElementById('noticeCode'),
+                noticeRulesList: document.getElementById('noticeRulesList'),
+
+                toggleFormatBtn: document.getElementById('toggleFormatBtn'),
+                testAlarmBtn: document.getElementById('testAlarmBtn'),
+                resetExamFooterBtn: document.getElementById('resetExamFooterBtn'),
+                progressSection: document.getElementById('progressSection'),
+                progressBarFill: document.getElementById('progressBarFill'),
+
+                setupModalBackdrop: document.getElementById('setupModalBackdrop'),
+                setupModalPanel: document.getElementById('setupModalPanel'),
+                closeSetupBtn: document.getElementById('closeSetupBtn'),
+                examSetupForm: document.getElementById('examSetupForm'),
+                inputExamTitle: document.getElementById('inputExamTitle'),
+                inputPaperCode: document.getElementById('inputPaperCode'),
+                inputStartTime: document.getElementById('inputStartTime'),
+                inputEndTime: document.getElementById('inputEndTime'),
+                inputReadingMins: document.getElementById('inputReadingMins'),
+                inputWarningMins: document.getElementById('inputWarningMins'),
+                inputExtraTime: document.getElementById('inputExtraTime'),
+                inputPrimaryFocus: document.getElementById('inputPrimaryFocus'),
+                inputRules: document.getElementById('inputRules'),
+                inputShowNotice: document.getElementById('inputShowNotice'),
+                modalDemoBtn: document.getElementById('modalDemoBtn'),
+                resetToClockBtn: document.getElementById('resetToClockBtn'),
+                saveAndStartBtn: document.getElementById('saveAndStartBtn'),
+
+                stopOverlay: document.getElementById('stopOverlay'),
+                stopSubheading: document.getElementById('stopSubheading'),
+                stopExamName: document.getElementById('stopExamName'),
+                stopExactTime: document.getElementById('stopExactTime'),
+                stopExtraTimeNotice: document.getElementById('stopExtraTimeNotice'),
+                stopExtraPercent: document.getElementById('stopExtraPercent'),
+                silenceAlarmBtn: document.getElementById('silenceAlarmBtn'),
+                dismissStopBtn: document.getElementById('dismissStopBtn'),
+
+                toastContainer: document.getElementById('toastContainer')
+            };
+
+            /* ---------------------------------------------------------
+             * 4. FORMATTING & TOAST UTILITIES
+             * --------------------------------------------------------- */
+            function pad2(n) {
+                return String(Math.max(0, Math.floor(n))).padStart(2, '0');
+            }
+
+            // Format milliseconds duration into HH:MM:SS
+            function formatDuration(ms) {
+                const totalSeconds = Math.max(0, Math.ceil(ms / 1000));
+                const hrs = Math.floor(totalSeconds / 3600);
+                const mins = Math.floor((totalSeconds % 3600) / 60);
+                const secs = totalSeconds % 60;
+                return `${pad2(hrs)}:${pad2(mins)}:${pad2(secs)}`;
+            }
+
+            // Format a Date or ms timestamp into wall-clock parts
+            function formatClockTime(dateOrMs, includeSeconds) {
+                const d = dateOrMs instanceof Date ? dateOrMs : new Date(dateOrMs);
+                let h = d.getHours();
+                const m = d.getMinutes();
+                const s = d.getSeconds();
+                let meridiem = '';
+
+                if (!state.use24Hour) {
+                    meridiem = h >= 12 ? 'PM' : 'AM';
+                    h = h % 12;
+                    if (h === 0) h = 12;
+                }
+
+                const timeText = includeSeconds
+                    ? `${pad2(h)}:${pad2(m)}:${pad2(s)}`
+                    : `${pad2(h)}:${pad2(m)}`;
+
+                return { timeText, meridiem };
+            }
+
+            // Format Date to HH:MM for <input type="time">
+            function toTimeInputValue(dateObj) {
+                return `${pad2(dateObj.getHours())}:${pad2(dateObj.getMinutes())}`;
+            }
+
+            // Format friendly header date
+            function formatHeaderDate(dateObj) {
+                try {
+                    return dateObj.toLocaleDateString(undefined, {
+                        weekday: 'short',
+                        day: 'numeric',
+                        month: 'short',
+                        year: 'numeric'
+                    });
+                } catch (err) {
+                    return dateObj.toDateString();
+                }
+            }
+
+            // Show subtle non-blocking toast notification (never uses alert())
+            function showToast(message, tone) {
+                if (!els.toastContainer) return;
+                const colors = {
+                    success: 'bg-emerald-600 text-white border-emerald-400/40',
+                    warning: 'bg-amber-600 text-white border-amber-400/40',
+                    danger: 'bg-rose-600 text-white border-rose-400/40',
+                    info: 'bg-zinc-800 text-zinc-100 border-zinc-700'
+                };
+                const toast = document.createElement('div');
+                toast.className = `px-4 py-2 rounded-full border shadow-xl text-xs font-semibold tracking-wide transition-all duration-300 ${colors[tone] || colors.info}`;
+                toast.textContent = message;
+                els.toastContainer.appendChild(toast);
+
+                setTimeout(function () {
+                    toast.classList.add('opacity-0', 'translate-y-2');
+                    setTimeout(function () {
+                        if (toast.parentNode) toast.parentNode.removeChild(toast);
+                    }, 300);
+                }, 2200);
+            }
+
+            /* ---------------------------------------------------------
+             * 5. THEME ENGINE (Dark OLED / High-Contrast Light / Slate)
+             * --------------------------------------------------------- */
+            function applyTheme() {
+                const isLight = state.theme === 'light';
+                const isSlate = state.theme === 'slate';
+
+                document.documentElement.classList.toggle('dark', !isLight);
+
+                els.body.classList.remove(
+                    'bg-zinc-950', 'text-zinc-50',
+                    'bg-white', 'text-zinc-950',
+                    'bg-slate-900', 'text-slate-50'
+                );
+                els.noticeboardPanel.classList.remove(
+                    'bg-zinc-900/80', 'border-zinc-800', 'text-zinc-100',
+                    'bg-zinc-50', 'border-zinc-200', 'text-zinc-900',
+                    'bg-slate-800/80', 'border-slate-700', 'text-slate-100'
+                );
+                els.seoContentSection.classList.remove(
+                    'bg-zinc-950/60', 'border-zinc-800/80',
+                    'bg-zinc-50', 'border-zinc-200',
+                    'bg-slate-900', 'border-slate-800'
+                );
+                els.siteFooter.classList.remove(
+                    'bg-zinc-950', 'border-zinc-800/80',
+                    'bg-white', 'border-zinc-200',
+                    'bg-slate-950/60', 'border-slate-800'
+                );
+                els.statusBadge.classList.remove(
+                    'bg-zinc-900/70', 'border-zinc-800', 'text-zinc-300',
+                    'bg-zinc-100', 'border-zinc-200', 'text-zinc-700',
+                    'bg-slate-800/80', 'border-slate-700', 'text-slate-200'
+                );
+
+                document.querySelectorAll('.theme-card, .seo-card').forEach(function (card) {
+                    card.classList.remove(
+                        'bg-zinc-900/60', 'border-zinc-800/80', 'border-zinc-800',
+                        'bg-zinc-100', 'bg-white', 'border-zinc-200',
+                        'bg-slate-800/70', 'border-slate-700'
+                    );
+                });
+
+                document.querySelectorAll('.seo-muted').forEach(function (el) {
+                    el.classList.remove('text-zinc-400', 'text-zinc-500', 'text-zinc-600', 'text-slate-400');
+                });
+
+                document.querySelectorAll('.theme-icon-btn, .theme-pill').forEach(function (btn) {
+                    btn.classList.remove(
+                        'bg-zinc-900/80', 'hover:bg-zinc-800', 'border-zinc-800', 'text-zinc-300',
+                        'bg-zinc-100', 'hover:bg-zinc-200', 'border-zinc-200', 'text-zinc-700',
+                        'bg-slate-800/80', 'hover:bg-slate-700', 'border-slate-700', 'text-slate-200'
+                    );
+                });
+
+                if (isLight) {
+                    els.body.classList.add('bg-white', 'text-zinc-950');
+                    els.noticeboardPanel.classList.add('bg-zinc-50', 'border-zinc-200', 'text-zinc-900');
+                    els.seoContentSection.classList.add('bg-zinc-50', 'border-zinc-200');
+                    els.siteFooter.classList.add('bg-white', 'border-zinc-200');
+                    els.statusBadge.classList.add('bg-zinc-100', 'border-zinc-200', 'text-zinc-700');
+                    document.querySelectorAll('.theme-card').forEach(function (c) { c.classList.add('bg-zinc-100', 'border-zinc-200'); });
+                    document.querySelectorAll('.seo-card').forEach(function (c) { c.classList.add('bg-white', 'border-zinc-200'); });
+                    document.querySelectorAll('.seo-muted').forEach(function (el) { el.classList.add('text-zinc-600'); });
+                    document.querySelectorAll('.theme-icon-btn, .theme-pill').forEach(function (b) { b.classList.add('bg-zinc-100', 'hover:bg-zinc-200', 'border-zinc-200', 'text-zinc-700'); });
+                    els.themeIconSun.classList.remove('hidden');
+                    els.themeIconMoon.classList.add('hidden');
+                } else if (isSlate) {
+                    els.body.classList.add('bg-slate-900', 'text-slate-50');
+                    els.noticeboardPanel.classList.add('bg-slate-800/80', 'border-slate-700', 'text-slate-100');
+                    els.seoContentSection.classList.add('bg-slate-900', 'border-slate-800');
+                    els.siteFooter.classList.add('bg-slate-950/60', 'border-slate-800');
+                    els.statusBadge.classList.add('bg-slate-800/80', 'border-slate-700', 'text-slate-200');
+                    document.querySelectorAll('.theme-card, .seo-card').forEach(function (c) { c.classList.add('bg-slate-800/70', 'border-slate-700'); });
+                    document.querySelectorAll('.seo-muted').forEach(function (el) { el.classList.add('text-slate-400'); });
+                    document.querySelectorAll('.theme-icon-btn, .theme-pill').forEach(function (b) { b.classList.add('bg-slate-800/80', 'hover:bg-slate-700', 'border-slate-700', 'text-slate-200'); });
+                    els.themeIconSun.classList.add('hidden');
+                    els.themeIconMoon.classList.remove('hidden');
+                } else {
+                    els.body.classList.add('bg-zinc-950', 'text-zinc-50');
+                    els.noticeboardPanel.classList.add('bg-zinc-900/80', 'border-zinc-800', 'text-zinc-100');
+                    els.seoContentSection.classList.add('bg-zinc-950/60', 'border-zinc-800/80');
+                    els.siteFooter.classList.add('bg-zinc-950', 'border-zinc-800/80');
+                    els.statusBadge.classList.add('bg-zinc-900/70', 'border-zinc-800', 'text-zinc-300');
+                    document.querySelectorAll('.theme-card, .seo-card').forEach(function (c) { c.classList.add('bg-zinc-900/60', 'border-zinc-800'); });
+                    document.querySelectorAll('.seo-muted').forEach(function (el) { el.classList.add('text-zinc-400'); });
+                    document.querySelectorAll('.theme-icon-btn, .theme-pill').forEach(function (b) { b.classList.add('bg-zinc-900/80', 'hover:bg-zinc-800', 'border-zinc-800', 'text-zinc-300'); });
+                    els.themeIconSun.classList.add('hidden');
+                    els.themeIconMoon.classList.remove('hidden');
+                }
+            }
+
+            /* ---------------------------------------------------------
+             * 6. SCREEN WAKE LOCK API (Safe for Mobile & Desktop)
+             * Automatically engages when an exam starts & re-acquires
+             * whenever the classroom tab becomes visible again.
+             * --------------------------------------------------------- */
+            let wakeLockSentinel = null;
+            let wakeLockDesired = false;
+
+            async function requestWakeLock(silent) {
+                try {
+                    if (!navigator || !('wakeLock' in navigator) || !navigator.wakeLock) {
+                        if (!silent) showToast('Wake Lock not supported on this browser', 'warning');
+                        return;
+                    }
+                    if (wakeLockSentinel) {
+                        updateWakeLockUI(true);
+                        return;
+                    }
+                    wakeLockSentinel = await navigator.wakeLock.request('screen');
+                    wakeLockDesired = true;
+                    updateWakeLockUI(true);
+                    if (!silent) showToast('Screen Wake Lock On', 'success');
+
+                    wakeLockSentinel.addEventListener('release', function () {
+                        wakeLockSentinel = null;
+                        updateWakeLockUI(false);
+                    });
+                } catch (err) {
+                    // Safely catch NotAllowedError on mobile battery-saver or background tabs
+                    wakeLockSentinel = null;
+                    updateWakeLockUI(false);
+                    if (!silent) showToast('Wake Lock blocked by browser', 'warning');
+                }
+            }
+
+            async function releaseWakeLock(silent) {
+                wakeLockDesired = false;
+                try {
+                    if (wakeLockSentinel) {
+                        await wakeLockSentinel.release();
+                        wakeLockSentinel = null;
+                    }
+                } catch (err) {
+                    wakeLockSentinel = null;
+                }
+                updateWakeLockUI(false);
+                if (!silent) showToast('Screen Wake Lock Off', 'info');
+            }
+
+            function updateWakeLockUI(active) {
+                if (active) {
+                    els.wakeLockBtn.classList.add('ring-2', 'ring-emerald-400/70', 'text-emerald-400');
+                    els.wakeLockBtn.title = 'Screen Wake Lock Active (Tap to Turn Off)';
+                } else {
+                    els.wakeLockBtn.classList.remove('ring-2', 'ring-emerald-400/70', 'text-emerald-400');
+                    els.wakeLockBtn.title = 'Keep Screen Awake';
+                }
+            }
+
+            // Re-acquire wake lock automatically when tab returns to foreground
+            document.addEventListener('visibilitychange', function () {
+                if (document.visibilityState === 'visible' && (wakeLockDesired || state.mode === 'exam') && !wakeLockSentinel) {
+                    requestWakeLock(true);
+                }
+            });
+
+            /* ---------------------------------------------------------
+             * 7. CONTROL LOCK SAFEGUARD & STATIC UI SYNC
+             * --------------------------------------------------------- */
+            function updateControlLockUI() {
+                const isExam = Boolean(state.mode === 'exam' && state.startMs && state.endMs);
+                const locked = Boolean(isExam && state.controlsLocked);
+
+                els.lockControlsBtn.classList.toggle('hidden', !isExam);
+                els.lockOpenIcon.classList.toggle('hidden', locked);
+                els.lockClosedIcon.classList.toggle('hidden', !locked);
+
+                if (locked) {
+                    els.lockControlsBtn.classList.add('ring-2', 'ring-amber-400/70');
+                    els.lockControlsBtn.title = 'Controls Locked — Tap to Unlock';
+                } else {
+                    els.lockControlsBtn.classList.remove('ring-2', 'ring-amber-400/70');
+                    els.lockControlsBtn.title = 'Lock Controls (Prevent Accidental Smartboard Taps)';
+                }
+
+                [els.openSetupBtn, els.resetExamFooterBtn, els.swapPrimaryBtn].forEach(function (btn) {
+                    btn.classList.toggle('opacity-40', locked);
+                });
+            }
+
+            function guardControlLock() {
+                if (state.mode === 'exam' && state.controlsLocked) {
+                    showToast('Controls locked — tap padlock icon to unlock', 'warning');
+                    return true;
+                }
+                return false;
+            }
+
+            function setStatusPill(label, dotColorClass) {
+                els.statusText.textContent = label;
+                els.statusDot.className = `w-2.5 h-2.5 rounded-full shrink-0 ${dotColorClass}`;
+            }
+
+            function renderNoticeboard() {
+                els.noticeSubject.textContent = state.examTitle || 'Examination';
+                els.noticeCode.textContent = state.paperCode || '';
+                els.noticeCode.classList.toggle('hidden', !state.paperCode);
+
+                els.noticeRulesList.innerHTML = '';
+                const rulesList = (state.rules && state.rules.length) ? state.rules : defaultRules;
+                rulesList.forEach(function (rule) {
+                    const li = document.createElement('li');
+                    li.className = 'flex items-start gap-2';
+                    li.innerHTML = '<span class="text-blue-400 font-bold leading-relaxed">&bull;</span><span></span>';
+                    li.querySelector('span:last-child').textContent = rule;
+                    els.noticeRulesList.appendChild(li);
+                });
+
+                els.noticeboardPanel.classList.toggle('hidden', !state.showNoticeboard);
+            }
+
+            function syncStaticUI() {
+                const isExam = Boolean(state.mode === 'exam' && state.startMs && state.endMs);
+
+                // Header info
+                els.headerExamTitle.textContent = state.examTitle || 'ExamClock';
+                if (state.paperCode) {
+                    els.headerPaperCode.textContent = state.paperCode;
+                    els.headerPaperCode.classList.remove('hidden');
+                } else {
+                    els.headerPaperCode.classList.add('hidden');
+                }
+
+                // Sound button
+                els.soundOnIcon.classList.toggle('hidden', state.muted);
+                els.soundOffIcon.classList.toggle('hidden', !state.muted);
+                audio.muted = Boolean(state.muted);
+
+                // Format button
+                els.toggleFormatBtn.textContent = state.use24Hour ? '24H' : '12H';
+
+                // Toggle exam vs live clock containers
+                els.examCardsContainer.classList.toggle('hidden', !isExam);
+                els.progressSection.classList.toggle('hidden', !isExam);
+                els.resetExamFooterBtn.classList.toggle('hidden', !isExam);
+                els.quickStartBar.classList.toggle('hidden', isExam);
+
+                if (isExam) {
+                    els.swapPrimaryBtn.classList.remove('hidden');
+                    els.swapPrimaryBtn.classList.add('inline-flex');
+
+                    const startFormatted = formatClockTime(state.startMs, false);
+                    const endFormatted = formatClockTime(state.endMs, false);
+                    els.displayStartTime.textContent = startFormatted.meridiem
+                        ? `${startFormatted.timeText} ${startFormatted.meridiem}`
+                        : startFormatted.timeText;
+                    els.displayEndTime.textContent = endFormatted.meridiem
+                        ? `${endFormatted.timeText} ${endFormatted.meridiem}`
+                        : endFormatted.timeText;
+
+                    els.midnightBadge.classList.toggle('hidden', !state.spansMidnight);
+
+                    if (state.readingDurationMs > 0) {
+                        const readMins = Math.round(state.readingDurationMs / 60000);
+                        els.displayReadingMeta.textContent = state.isDemo
+                            ? `+${Math.round(state.readingDurationMs / 1000)}s read`
+                            : `+${readMins}m read`;
+                        els.displayReadingMeta.classList.remove('hidden');
+                    } else {
+                        els.displayReadingMeta.classList.add('hidden');
+                    }
+
+                    if (state.extraPercent > 0 && state.extraEndMs) {
+                        const extraFormatted = formatClockTime(state.extraEndMs, false);
+                        els.extraTimePercentBadge.textContent = `+${state.extraPercent}%`;
+                        els.extraEndTimeDisplay.textContent = extraFormatted.meridiem
+                            ? `${extraFormatted.timeText} ${extraFormatted.meridiem}`
+                            : extraFormatted.timeText;
+                        els.extraTimeCard.classList.remove('hidden');
+                    } else {
+                        els.extraTimeCard.classList.add('hidden');
+                    }
+                } else {
+                    els.swapPrimaryBtn.classList.add('hidden');
+                    els.swapPrimaryBtn.classList.remove('inline-flex');
+                    els.extraTimeCard.classList.add('hidden');
+                    els.phaseBanner.classList.add('hidden');
+                }
+
+                renderNoticeboard();
+                updateControlLockUI();
+                applyTheme();
+            }
+
+            /* ---------------------------------------------------------
+             * 8. STOP OVERLAY TRIGGER
+             * --------------------------------------------------------- */
+            function triggerStopOverlay() {
+                els.stopExamName.textContent = state.examTitle || 'Exam';
+                const endFmt = formatClockTime(state.endMs || Date.now(), false);
+                els.stopExactTime.textContent = endFmt.meridiem
+                    ? `${endFmt.timeText} ${endFmt.meridiem}`
+                    : endFmt.timeText;
+
+                if (state.extraPercent > 0 && state.extraEndMs && Date.now() < state.extraEndMs) {
+                    els.stopExtraPercent.textContent = `+${state.extraPercent}%`;
+                    els.stopExtraTimeNotice.classList.remove('hidden');
+                } else {
+                    els.stopExtraTimeNotice.classList.add('hidden');
+                }
+
+                els.stopOverlay.classList.remove('hidden');
+                els.stopOverlay.classList.add('flex');
+                audio.startStopAlarm();
+            }
+
+            /* ---------------------------------------------------------
+             * 9. CORE DISPLAY LOOP (Zero-Drift Timestamp Anchoring)
+             * Runs every 200ms using exact Date.now() deltas.
+             * --------------------------------------------------------- */
+            function updateDisplay() {
+                const now = new Date();
+                const nowMs = now.getTime();
+                const wallClock = formatClockTime(now, true);
+
+                // Keep header date fresh
+                els.headerDate.textContent = formatHeaderDate(now);
+
+                // Clear dynamic digit color overrides
+                els.primaryDigits.classList.remove(
+                    'text-amber-400', 'text-orange-400', 'text-red-500', 'animate-pulse'
+                );
+
+                // MODE A: LIVE DIGITAL CLOCK
+                if (state.mode !== 'exam' || !state.startMs || !state.endMs) {
+                    setStatusPill('LIVE', 'bg-emerald-400 animate-pulse');
+                    els.primaryDisplayLabel.textContent = 'TIME';
+                    els.primaryDigits.textContent = wallClock.timeText;
+
+                    if (wallClock.meridiem) {
+                        els.primaryMeridiem.textContent = wallClock.meridiem;
+                        els.primaryMeridiem.classList.remove('hidden');
+                    } else {
+                        els.primaryMeridiem.classList.add('hidden');
+                    }
+                    return;
+                }
+
+                // MODE B: ACTIVE EXAM TIMER
+                const totalDurationMs = Math.max(1000, state.endMs - state.startMs);
+                const readingEndMs = state.startMs + (state.readingDurationMs || 0);
+                const remainingMs = state.endMs - nowMs;
+
+                let phase = 'writing';
+                if (nowMs < state.startMs) {
+                    phase = 'upcoming';
+                } else if (state.readingDurationMs > 0 && nowMs < readingEndMs) {
+                    phase = 'reading';
+                } else if (remainingMs <= 0) {
+                    phase = 'ended';
+                } else if (state.warningThresholdMs > 0 && remainingMs <= state.warningThresholdMs) {
+                    phase = 'warning';
+                }
+
+                // Trigger phase audio chimes once per phase transition
+                if (phase === 'writing' && state.readingDurationMs > 0 && !state.firedWritingChime) {
+                    state.firedWritingChime = true;
+                    audio.playChime();
+                    saveState();
+                    showToast('Reading ended — Begin writing', 'success');
+                }
+                if (phase === 'warning' && !state.firedWarningChime) {
+                    state.firedWarningChime = true;
+                    audio.playChime();
+                    saveState();
+                    showToast('Final warning window', 'warning');
+                }
+                if (phase === 'ended' && !state.firedStopAlarm) {
+                    state.firedStopAlarm = true;
+                    saveState();
+                    if (!state.stopOverlayDismissed) {
+                        triggerStopOverlay();
+                    }
+                }
+
+                // Compute countdown text & label for current phase
+                let countdownLabel = 'TIME LEFT';
+                let countdownStr = formatDuration(Math.max(0, remainingMs));
+
+                if (phase === 'upcoming') {
+                    countdownLabel = 'STARTS IN';
+                    countdownStr = formatDuration(state.startMs - nowMs);
+                } else if (phase === 'reading') {
+                    countdownLabel = 'READING';
+                    countdownStr = formatDuration(readingEndMs - nowMs);
+                } else if (phase === 'ended') {
+                    const overtimeMs = Math.max(0, nowMs - state.endMs);
+                    if (state.stopOverlayDismissed && overtimeMs >= 1000) {
+                        countdownLabel = 'OVERTIME';
+                        countdownStr = `+${formatDuration(overtimeMs)}`;
+                    } else {
+                        countdownLabel = 'ENDED';
+                        countdownStr = '00:00:00';
+                    }
+                }
+
+                // Determine visual urgency styling & progress percentage
+                let digitColor = '';
+                let barColor = 'bg-blue-500';
+                let progressPct = Math.min(100, Math.max(0, ((nowMs - state.startMs) / totalDurationMs) * 100));
+
+                if (phase === 'upcoming') {
+                    setStatusPill('SOON', 'bg-blue-400 animate-pulse');
+                    els.phaseBanner.className = 'px-4 py-1.5 rounded-full border font-bold text-xs sm:text-sm tracking-[0.2em] uppercase bg-blue-500/15 border-blue-500/40 text-blue-300';
+                    els.phaseBannerText.textContent = 'STARTING SOON';
+                    progressPct = 0;
+                } else if (phase === 'reading') {
+                    setStatusPill('READ', 'bg-amber-400 animate-pulse');
+                    digitColor = 'text-amber-400';
+                    barColor = 'bg-amber-400';
+                    els.phaseBanner.className = 'px-4 py-1.5 rounded-full border font-bold text-xs sm:text-sm tracking-[0.2em] uppercase bg-amber-500/15 border-amber-500/40 text-amber-300';
+                    els.phaseBannerText.textContent = 'READING ONLY';
+                } else if (phase === 'warning') {
+                    const finalTwoMinThreshold = state.isDemo ? 3500 : 2 * 60 * 1000;
+                    const isCritical = remainingMs <= finalTwoMinThreshold;
+                    setStatusPill('WARN', isCritical ? 'bg-red-500 animate-pulse' : 'bg-orange-400 animate-pulse');
+                    digitColor = isCritical ? 'text-red-500 animate-pulse' : 'text-orange-400';
+                    barColor = isCritical ? 'bg-red-500' : 'bg-orange-500';
+                    els.phaseBanner.className = isCritical
+                        ? 'px-4 py-1.5 rounded-full border font-bold text-xs sm:text-sm tracking-[0.2em] uppercase bg-red-500/20 border-red-500/50 text-red-300'
+                        : 'px-4 py-1.5 rounded-full border font-bold text-xs sm:text-sm tracking-[0.2em] uppercase bg-orange-500/15 border-orange-500/40 text-orange-300';
+                    els.phaseBannerText.textContent = isCritical ? 'FINAL MOMENTS' : 'FINAL WARNING';
+                } else if (phase === 'ended') {
+                    setStatusPill('STOP', 'bg-red-600');
+                    digitColor = 'text-red-500';
+                    barColor = 'bg-red-600';
+                    els.phaseBanner.className = 'px-4 py-1.5 rounded-full border font-bold text-xs sm:text-sm tracking-[0.2em] uppercase bg-red-600/30 border-red-500 text-red-200';
+                    const overtimeMs = Math.max(0, nowMs - state.endMs);
+                    els.phaseBannerText.textContent = (state.stopOverlayDismissed && overtimeMs >= 1000)
+                        ? `OVERTIME +${formatDuration(overtimeMs)}`
+                        : 'PENS DOWN';
+                    progressPct = 100;
+                } else {
+                    setStatusPill('EXAM', 'bg-emerald-400 animate-pulse');
+                    els.phaseBanner.className = 'hidden';
+                }
+
+                // Apply primary vs secondary swap view
+                if (state.primaryFocus === 'clock') {
+                    els.primaryDisplayLabel.textContent = 'TIME';
+                    els.primaryDigits.textContent = wallClock.timeText;
+                    if (wallClock.meridiem) {
+                        els.primaryMeridiem.textContent = wallClock.meridiem;
+                        els.primaryMeridiem.classList.remove('hidden');
+                    } else {
+                        els.primaryMeridiem.classList.add('hidden');
+                    }
+                    els.secondaryCardLabel.textContent = countdownLabel;
+                    els.secondaryDigits.textContent = countdownStr;
+                } else {
+                    els.primaryDisplayLabel.textContent = countdownLabel;
+                    els.primaryDigits.textContent = countdownStr;
+                    els.primaryMeridiem.classList.add('hidden');
+                    if (digitColor) {
+                        digitColor.split(' ').forEach(function (cls) {
+                            els.primaryDigits.classList.add(cls);
+                        });
+                    }
+                    els.secondaryCardLabel.textContent = 'NOW';
+                    els.secondaryDigits.textContent = wallClock.meridiem
+                        ? `${wallClock.timeText} ${wallClock.meridiem}`
+                        : wallClock.timeText;
+                }
+
+                // Update Extra Time split pill (+25% / +50%)
+                if (state.extraPercent > 0 && state.extraEndMs) {
+                    const extraRem = state.extraEndMs - nowMs;
+                    els.extraTimeRemaining.textContent = extraRem > 0
+                        ? formatDuration(extraRem)
+                        : '00:00:00';
+                }
+
+                // Update bottom progress bar
+                els.progressBarFill.className = `h-full transition-all duration-500 ${barColor}`;
+                els.progressBarFill.style.width = `${progressPct.toFixed(2)}%`;
+            }
+
+            /* ---------------------------------------------------------
+             * 10. EXAM LIFECYCLE ACTIONS (Instant Start, Demo, Reset)
+             * --------------------------------------------------------- */
+            function startScheduledExam(config) {
+                audio.stopAlarm();
+                els.stopOverlay.classList.add('hidden');
+                els.stopOverlay.classList.remove('flex');
+
+                const durationMs = Math.max(1000, config.endMs - config.startMs);
+                const extraPct = Number(config.extraPercent) || 0;
+                const extraEndMs = extraPct > 0
+                    ? config.endMs + Math.round(durationMs * (extraPct / 100))
+                    : null;
+
+                state = Object.assign({}, state, {
+                    mode: 'exam',
+                    examTitle: config.title || 'Examination',
+                    paperCode: config.paperCode || '',
+                    startMs: config.startMs,
+                    endMs: config.endMs,
+                    readingDurationMs: config.readingDurationMs || 0,
+                    warningThresholdMs: config.warningThresholdMs || 0,
+                    extraPercent: extraPct,
+                    extraEndMs: extraEndMs,
+                    primaryFocus: config.primaryFocus || 'countdown',
+                    rules: (config.rules && config.rules.length) ? config.rules : state.rules,
+                    showNoticeboard: Boolean(config.showNoticeboard),
+                    spansMidnight: Boolean(config.spansMidnight),
+                    isDemo: Boolean(config.isDemo),
+                    firedWritingChime: false,
+                    firedWarningChime: false,
+                    firedStopAlarm: false,
+                    stopOverlayDismissed: false,
+                    controlsLocked: false
+                });
+
+                saveState();
+                syncStaticUI();
+                updateDisplay();
+                closeSetupModal();
+
+                // Automatically keep screen awake during active exams
+                requestWakeLock(true);
+                showToast(config.isDemo ? '20s Demo Started!' : `${state.examTitle} Started`, 'success');
+            }
+
+            // Instant 1h / 2h / 3h countdown directly from Date.now()
+            function startQuickDurationExam(mins) {
+                audio.ensureContext();
+                const nowMs = Date.now();
+                const endMs = nowMs + mins * 60 * 1000;
+                const spansMidnight = new Date(endMs).getDate() !== new Date(nowMs).getDate();
+                const labelHours = mins % 60 === 0 ? `${mins / 60}h Exam` : `${mins}m Exam`;
+
+                startScheduledExam({
+                    title: labelHours,
+                    paperCode: '',
+                    startMs: nowMs,
+                    endMs: endMs,
+                    readingDurationMs: 0,
+                    warningThresholdMs: mins >= 30 ? 10 * 60 * 1000 : 5 * 60 * 1000,
+                    extraPercent: 0,
+                    primaryFocus: 'countdown',
+                    rules: state.rules,
+                    showNoticeboard: state.showNoticeboard,
+                    spansMidnight: spansMidnight,
+                    isDemo: false
+                });
+            }
+
+            // Instant 20-second demo: 5s Reading -> 8s Writing -> 7s Warning -> STOP Alarm
+            function startDemoExam() {
+                audio.ensureContext();
+                const nowMs = Date.now();
+                startScheduledExam({
+                    title: 'Demo Exam',
+                    paperCode: 'DEMO',
+                    startMs: nowMs,
+                    endMs: nowMs + 20 * 1000,
+                    readingDurationMs: 5 * 1000,
+                    warningThresholdMs: 7 * 1000,
+                    extraPercent: 25,
+                    primaryFocus: 'countdown',
+                    rules: state.rules,
+                    showNoticeboard: state.showNoticeboard,
+                    spansMidnight: false,
+                    isDemo: true
+                });
+            }
+
+            function resetToLiveClock() {
+                if (guardControlLock()) return;
+                audio.stopAlarm();
+                els.stopOverlay.classList.add('hidden');
+                els.stopOverlay.classList.remove('flex');
+                state.mode = 'clock';
+                state.startMs = null;
+                state.endMs = null;
+                state.extraEndMs = null;
+                state.isDemo = false;
+                state.stopOverlayDismissed = false;
+                state.controlsLocked = false;
+                releaseWakeLock(true);
+                saveState();
+                syncStaticUI();
+                updateDisplay();
+                closeSetupModal();
+                showToast('Live Clock', 'info');
+            }
+
+            /* ---------------------------------------------------------
+             * 10B. MULTI-PAGE SEO PRESET INITIALIZER
+             * Supports URL query parameters (?duration=180&reading=15
+             * &warning=15&extra=25&title=CBSE+Board+Exam) & <body data-*>
+             * --------------------------------------------------------- */
+            function applyPresetFromConfig() {
+                try {
+                    const params = new URLSearchParams(window.location.search);
+                    const ds = (els.body && els.body.dataset) ? els.body.dataset : {};
+
+                    const rawDuration = params.get('duration') || ds.duration;
+                    const rawStart = params.get('start') || ds.start;
+                    const rawEnd = params.get('end') || ds.end;
+
+                    if (!rawDuration && !rawEnd) return false;
+
+                    const title = (params.get('title') || ds.title || 'Examination Session').trim();
+                    const paperCode = (params.get('code') || ds.code || '').trim();
+                    const readingMins = Math.max(0, parseInt(params.get('reading') || ds.reading || '0', 10) || 0);
+                    const warningMins = Math.max(0, parseInt(params.get('warning') || ds.warning || '10', 10) || 0);
+                    const extraPercent = Math.max(0, parseInt(params.get('extra') || ds.extra || '0', 10) || 0);
+                    const primaryFocus = (params.get('focus') || ds.focus) === 'clock' ? 'clock' : 'countdown';
+                    const hasUrlTrigger = Boolean(params.get('duration') || params.get('end'));
+                    const autoStart = (params.get('autostart') || ds.autostart) !== 'false' && (hasUrlTrigger || ds.autostart === 'true');
+
+                    const now = new Date();
+                    let startMs = now.getTime();
+                    let endMs = startMs + 60 * 60 * 1000;
+                    let spansMidnight = false;
+
+                    if (rawStart && rawEnd && /^\d{1,2}:\d{2}$/.test(rawStart) && /^\d{1,2}:\d{2}$/.test(rawEnd)) {
+                        const sParts = rawStart.split(':').map(Number);
+                        const eParts = rawEnd.split(':').map(Number);
+                        const sDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), sParts[0], sParts[1], 0, 0);
+                        const eDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), eParts[0], eParts[1], 0, 0);
+                        if (eDate.getTime() <= sDate.getTime()) {
+                            eDate.setDate(eDate.getDate() + 1);
+                            spansMidnight = true;
+                        }
+                        startMs = sDate.getTime();
+                        endMs = eDate.getTime();
+                    } else {
+                        const durationMins = Math.max(1, parseInt(rawDuration, 10) || 60);
+                        endMs = startMs + durationMins * 60 * 1000;
+                        spansMidnight = new Date(endMs).getDate() !== new Date(startMs).getDate();
+                    }
+
+                    const totalMins = (endMs - startMs) / 60000;
+                    const safeReadingMs = readingMins < totalMins ? readingMins * 60 * 1000 : 0;
+
+                    if (autoStart) {
+                        startScheduledExam({
+                            title: title,
+                            paperCode: paperCode,
+                            startMs: startMs,
+                            endMs: endMs,
+                            readingDurationMs: safeReadingMs,
+                            warningThresholdMs: warningMins * 60 * 1000,
+                            extraPercent: extraPercent,
+                            primaryFocus: primaryFocus,
+                            rules: state.rules,
+                            showNoticeboard: false,
+                            spansMidnight: spansMidnight,
+                            isDemo: false
+                        });
+                        return true;
+                    }
+
+                    state.examTitle = title;
+                    state.paperCode = paperCode;
+                    state.readingDurationMs = safeReadingMs;
+                    state.warningThresholdMs = warningMins * 60 * 1000;
+                    state.extraPercent = extraPercent;
+                    state.primaryFocus = primaryFocus;
+                    return false;
+                } catch (err) {
+                    return false;
+                }
+            }
+
+            /* ---------------------------------------------------------
+             * 11. SETUP MODAL OPEN / CLOSE & FORM HANDLING
+             * Auto-fills Start = Now and End = Now + 60m when opened
+             * so clicking "Start" works immediately without manual edits.
+             * --------------------------------------------------------- */
+            let modalSelectedDurationMins = null;
+
+            function openSetupModal() {
+                if (guardControlLock()) return;
+                audio.ensureContext();
+                modalSelectedDurationMins = null;
+
+                const now = new Date();
+                const defaultStart = (state.mode === 'exam' && state.startMs && !state.isDemo)
+                    ? new Date(state.startMs)
+                    : now;
+                const defaultEnd = (state.mode === 'exam' && state.endMs && !state.isDemo)
+                    ? new Date(state.endMs)
+                    : new Date(now.getTime() + 60 * 60 * 1000);
+
+                els.inputExamTitle.value = state.examTitle === 'ExamClock' ? '' : (state.examTitle || '');
+                els.inputPaperCode.value = state.paperCode || '';
+                els.inputStartTime.value = toTimeInputValue(defaultStart);
+                els.inputEndTime.value = toTimeInputValue(defaultEnd);
+
+                const readMins = state.isDemo ? 0 : Math.round((state.readingDurationMs || 0) / 60000);
+                const warnMins = state.isDemo ? 10 : Math.round((state.warningThresholdMs || 0) / 60000);
+                els.inputReadingMins.value = String([0, 5, 10, 15].includes(readMins) ? readMins : 0);
+                els.inputWarningMins.value = String([0, 5, 10, 15].includes(warnMins) ? warnMins : 10);
+                els.inputExtraTime.value = String([0, 25, 50].includes(state.extraPercent) ? state.extraPercent : 0);
+                els.inputPrimaryFocus.value = state.primaryFocus === 'clock' ? 'clock' : 'countdown';
+                els.inputRules.value = (state.rules || defaultRules).join('\n');
+                els.inputShowNotice.checked = Boolean(state.showNoticeboard);
+
+                els.setupModalBackdrop.classList.remove('hidden');
+                els.setupModalBackdrop.classList.add('flex');
+            }
+
+            function closeSetupModal() {
+                els.setupModalBackdrop.classList.add('hidden');
+                els.setupModalBackdrop.classList.remove('flex');
+            }
+
+            // Form submit -> starts exam immediately
+            els.examSetupForm.addEventListener('submit', function (e) {
+                e.preventDefault();
+                audio.ensureContext();
+
+                const title = els.inputExamTitle.value.trim() || 'Examination';
+                const paperCode = els.inputPaperCode.value.trim();
+                const startVal = els.inputStartTime.value;
+                const endVal = els.inputEndTime.value;
+
+                if (!startVal || !endVal) {
+                    showToast('Please select Start and End times', 'warning');
+                    return;
+                }
+
+                const now = new Date();
+                const nowMs = now.getTime();
+                const sParts = startVal.split(':').map(Number);
+                const eParts = endVal.split(':').map(Number);
+
+                let startMs;
+                let endMs;
+                let spansMidnight = false;
+
+                // If user tapped a quick +30m/+1h/+2h/+3h button inside Setup or kept Start at current minute,
+                // anchor Start to exact current millisecond so countdown starts cleanly immediately!
+                const isSameMinuteAsNow = (sParts[0] === now.getHours() && sParts[1] === now.getMinutes());
+
+                if (modalSelectedDurationMins && isSameMinuteAsNow) {
+                    startMs = nowMs;
+                    endMs = nowMs + modalSelectedDurationMins * 60 * 1000;
+                    spansMidnight = new Date(endMs).getDate() !== new Date(startMs).getDate();
+                } else {
+                    const startDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), sParts[0], sParts[1], 0, 0);
+                    const endDate = new Date(now.getFullYear(), now.getMonth(), now.getDate(), eParts[0], eParts[1], 0, 0);
+
+                    if (endDate.getTime() <= startDate.getTime()) {
+                        endDate.setDate(endDate.getDate() + 1);
+                        spansMidnight = true;
+                    }
+
+                    // If Start is the current HH:MM, anchor to exact nowMs so full duration counts down cleanly
+                    if (isSameMinuteAsNow) {
+                        const diffMs = endDate.getTime() - startDate.getTime();
+                        startMs = nowMs;
+                        endMs = nowMs + diffMs;
+                        spansMidnight = new Date(endMs).getDate() !== new Date(startMs).getDate();
+                    } else {
+                        startMs = startDate.getTime();
+                        endMs = endDate.getTime();
+                    }
+                }
+
+                const totalDurationMins = (endMs - startMs) / 60000;
+                const readingMins = parseInt(els.inputReadingMins.value, 10) || 0;
+                const warningMins = parseInt(els.inputWarningMins.value, 10) || 0;
+                const extraPercent = parseInt(els.inputExtraTime.value, 10) || 0;
+                const primaryFocus = els.inputPrimaryFocus.value === 'clock' ? 'clock' : 'countdown';
+                const safeReadingMs = readingMins < totalDurationMins ? readingMins * 60 * 1000 : 0;
+
+                const rules = els.inputRules.value
+                    .split('\n')
+                    .map(function (line) { return line.trim(); })
+                    .filter(Boolean);
+
+                startScheduledExam({
+                    title: title,
+                    paperCode: paperCode,
+                    startMs: startMs,
+                    endMs: endMs,
+                    readingDurationMs: safeReadingMs,
+                    warningThresholdMs: warningMins * 60 * 1000,
+                    extraPercent: extraPercent,
+                    primaryFocus: primaryFocus,
+                    rules: rules.length ? rules : defaultRules.slice(),
+                    showNoticeboard: els.inputShowNotice.checked,
+                    spansMidnight: spansMidnight,
+                    isDemo: false
+                });
+            });
+
+            /* ---------------------------------------------------------
+             * 12. EVENT LISTENERS (All Controls Verified)
+             * --------------------------------------------------------- */
+            // Open / Close Setup Modal
+            els.openSetupBtn.addEventListener('click', openSetupModal);
+            els.closeSetupBtn.addEventListener('click', closeSetupModal);
+            els.setupModalBackdrop.addEventListener('click', function (e) {
+                if (e.target === els.setupModalBackdrop) closeSetupModal();
+            });
+
+            // Quick duration pills inside Setup Modal (+30m, +1h, +2h, +3h)
+            document.querySelectorAll('.fill-duration-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const mins = parseInt(btn.getAttribute('data-fill-duration'), 10) || 60;
+                    const now = new Date();
+                    const endDate = new Date(now.getTime() + mins * 60 * 1000);
+                    els.inputStartTime.value = toTimeInputValue(now);
+                    els.inputEndTime.value = toTimeInputValue(endDate);
+                    modalSelectedDurationMins = mins;
+                });
+            });
+
+            // Clear quick-duration override if user manually edits start/end inputs
+            els.inputStartTime.addEventListener('input', function () { modalSelectedDurationMins = null; });
+            els.inputEndTime.addEventListener('input', function () { modalSelectedDurationMins = null; });
+
+            // Main Stage Quick Start Pills (1h, 2h, 3h)
+            document.querySelectorAll('.quick-exam-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    const mins = parseInt(btn.getAttribute('data-quick-mins'), 10) || 60;
+                    startQuickDurationExam(mins);
+                });
+            });
+
+            // Demo Buttons (Main Stage & Setup Modal)
+            els.demoFlowBtn.addEventListener('click', startDemoExam);
+            els.modalDemoBtn.addEventListener('click', startDemoExam);
+
+            // Reset / End Exam Buttons
+            els.resetToClockBtn.addEventListener('click', resetToLiveClock);
+            els.resetExamFooterBtn.addEventListener('click', resetToLiveClock);
+
+            // Swap Giant Countdown <-> Giant Live Clock
+            els.swapPrimaryBtn.addEventListener('click', function () {
+                if (guardControlLock()) return;
+                state.primaryFocus = state.primaryFocus === 'countdown' ? 'clock' : 'countdown';
+                saveState();
+                updateDisplay();
+            });
+
+            // Noticeboard Toggle & Quick Edit
+            els.toggleNoticeBtn.addEventListener('click', function () {
+                state.showNoticeboard = !state.showNoticeboard;
+                saveState();
+                renderNoticeboard();
+            });
+            els.closeNoticeBtn.addEventListener('click', function () {
+                state.showNoticeboard = false;
+                saveState();
+                renderNoticeboard();
+            });
+            els.editNoticeQuickBtn.addEventListener('click', openSetupModal);
+
+            // Sound Mute / Unmute
+            els.soundToggleBtn.addEventListener('click', function () {
+                audio.ensureContext();
+                state.muted = !state.muted;
+                audio.muted = state.muted;
+                if (state.muted) audio.stopAlarm();
+                saveState();
+                syncStaticUI();
+                showToast(state.muted ? 'Sound Muted' : 'Sound On', 'info');
+            });
+
+            // Test Bell Chime
+            els.testAlarmBtn.addEventListener('click', function () {
+                audio.ensureContext();
+                if (state.muted) {
+                    showToast('Unmute sound icon to test bell', 'warning');
+                    return;
+                }
+                audio.playChime();
+                showToast('Bell chime tested', 'info');
+            });
+
+            // 12H / 24H Format Toggle
+            els.toggleFormatBtn.addEventListener('click', function () {
+                state.use24Hour = !state.use24Hour;
+                saveState();
+                syncStaticUI();
+                updateDisplay();
+            });
+
+            // Theme Cycle (Dark -> Light -> Slate)
+            els.themeBtn.addEventListener('click', function () {
+                const order = ['dark', 'light', 'slate'];
+                const nextIdx = (order.indexOf(state.theme) + 1) % order.length;
+                state.theme = order[nextIdx];
+                saveState();
+                applyTheme();
+                showToast(`Theme: ${state.theme.toUpperCase()}`, 'info');
+            });
+
+            // Wake Lock Toggle
+            els.wakeLockBtn.addEventListener('click', function () {
+                if (wakeLockSentinel) {
+                    releaseWakeLock(false);
+                } else {
+                    requestWakeLock(false);
+                }
+            });
+
+            // Control Lock Safeguard Toggle
+            els.lockControlsBtn.addEventListener('click', function () {
+                if (state.mode !== 'exam') return;
+                state.controlsLocked = !state.controlsLocked;
+                saveState();
+                updateControlLockUI();
+                showToast(
+                    state.controlsLocked ? 'Controls Locked' : 'Controls Unlocked',
+                    state.controlsLocked ? 'warning' : 'success'
+                );
+            });
+
+            // Fullscreen Toggle (Hides below-the-fold SEO content for pure smartboard projection)
+            function syncFullscreenUI() {
+                const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+                els.seoContentSection.classList.toggle('hidden', isFs);
+                els.siteFooter.classList.toggle('hidden', isFs);
+                if (isFs) {
+                    els.topBar.classList.remove('opacity-85');
+                    els.topBar.classList.add('opacity-35');
+                } else {
+                    els.topBar.classList.remove('opacity-35');
+                    els.topBar.classList.add('opacity-85');
+                }
+            }
+
+            els.fullscreenBtn.addEventListener('click', function () {
+                try {
+                    const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+                    if (!isFs) {
+                        const docEl = document.documentElement;
+                        if (docEl.requestFullscreen) {
+                            docEl.requestFullscreen().catch(function () {
+                                showToast('Fullscreen unavailable on this browser', 'warning');
+                            });
+                        } else if (docEl.webkitRequestFullscreen) {
+                            docEl.webkitRequestFullscreen();
+                        } else {
+                            showToast('Fullscreen not supported on this device', 'warning');
+                        }
+                    } else {
+                        if (document.exitFullscreen) {
+                            document.exitFullscreen().catch(function () {});
+                        } else if (document.webkitExitFullscreen) {
+                            document.webkitExitFullscreen();
+                        }
+                    }
+                } catch (err) {
+                    showToast('Fullscreen unavailable', 'warning');
+                }
+            });
+
+            document.addEventListener('fullscreenchange', syncFullscreenUI);
+            document.addEventListener('webkitfullscreenchange', syncFullscreenUI);
+
+            // STOP Overlay Buttons
+            els.silenceAlarmBtn.addEventListener('click', function () {
+                audio.stopAlarm();
+                showToast('Alarm Muted', 'info');
+            });
+
+            els.dismissStopBtn.addEventListener('click', function () {
+                audio.stopAlarm();
+                state.stopOverlayDismissed = true;
+                els.stopOverlay.classList.add('hidden');
+                els.stopOverlay.classList.remove('flex');
+                saveState();
+                updateDisplay();
+            });
+
+            // Escape key closes Setup modal
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && !els.setupModalBackdrop.classList.contains('hidden')) {
+                    closeSetupModal();
+                }
+            });
+
+            /* ---------------------------------------------------------
+             * 13. INITIALIZATION
+             * --------------------------------------------------------- */
+            if (els.footerYear) {
+                els.footerYear.textContent = String(new Date().getFullYear());
+            }
+
+            loadState();
+            const launchedFromPreset = applyPresetFromConfig();
+            if (!launchedFromPreset) {
+                syncStaticUI();
+                updateDisplay();
+            }
+
+            if (state.mode === 'exam') {
+                wakeLockDesired = true;
+                requestWakeLock(true);
+            }
+
+            // Live 5Hz refresh loop (zero-drift timestamp calculation)
+            setInterval(updateDisplay, 200);
+        })();
+    </script>
+</body>
+</html>
